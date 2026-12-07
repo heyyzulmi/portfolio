@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MotionConfig, AnimatePresence, motion } from 'motion/react';
 import { PORTFOLIO_PROJECTS, PROFILE_DETAILS } from './data/portfolioData';
 import { TopBar } from './components/TopBar';
@@ -19,6 +19,7 @@ export default function App() {
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(null);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
 
   const filteredProjects = useMemo(() => {
     if (activeCategory === 'all') return PORTFOLIO_PROJECTS;
@@ -34,8 +35,22 @@ export default function App() {
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(PROFILE_DETAILS.email).catch(() => {});
     }
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
     setCopiedEmail(true);
-    window.setTimeout(() => setCopiedEmail(false), 2200);
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedEmail(false);
+      copyTimerRef.current = null;
+    }, 2200);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -112,13 +127,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen bg-[#0A0A0A] text-[#EEEEEE]">
-        {/* Subtle localized warm Orng refraction behind the upper liquid-glass panels */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-x-0 top-0 h-[560px] bg-[radial-gradient(ellipse_60%_50%_at_72%_18%,rgba(236,91,43,0.075),transparent_70%)]"
-        />
-
+      <div id="top" className="relative min-h-screen bg-[#0A0A0A] text-[#EEEEEE]">
         <TopBar onOpenCommand={() => setIsCommandOpen(true)} />
 
         <main className="relative z-10">

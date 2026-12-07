@@ -15,7 +15,7 @@ interface CommandPaletteProps {
 
 interface CommandEntry {
   id: string;
-  group: 'Projects' | 'Filters & Sections' | 'Contact';
+  group: 'Projects' | 'Filters & Sections' | 'About';
   label: string;
   subtitle: string;
   keywords: string;
@@ -122,27 +122,27 @@ export function CommandPalette({
           onClose();
         },
       },
+    ];
+
+    const aboutEntries: CommandEntry[] = [
       {
         id: 'jump-about',
-        group: 'Filters & Sections',
-        label: 'Jump to Background',
-        subtitle: 'Attaufiq Senior High School · Jambi · ITB STEI-K',
-        keywords: 'about background jambi attaufiq osis itb stei-k zulmi',
+        group: 'About',
+        label: 'Jump to About',
+        subtitle: 'Attaufiq Senior High School · Jambi · Contact links',
+        keywords: 'about contact background jambi attaufiq osis itb stei-k zulmi',
         icon: 'link',
         action: () => {
           document.getElementById('about')?.scrollIntoView({ behavior: 'smooth' });
           onClose();
         },
       },
-    ];
-
-    const contactEntries: CommandEntry[] = [
       {
         id: 'copy-email',
-        group: 'Contact',
+        group: 'About',
         label: `Copy Email (${PROFILE_DETAILS.email})`,
         subtitle: 'Copy direct email address to clipboard',
-        keywords: 'email mail contact norlion norlionxd copy',
+        keywords: 'about email mail contact norlion norlionxd copy',
         icon: 'copy',
         action: () => {
           onCopyEmail();
@@ -151,10 +151,10 @@ export function CommandPalette({
       },
       {
         id: 'open-github',
-        group: 'Contact',
+        group: 'About',
         label: `GitHub (${PROFILE_DETAILS.githubHandle})`,
         subtitle: 'Open GitHub profile in a new tab',
-        keywords: 'github code repositories heyyzulmi',
+        keywords: 'about github code repositories heyyzulmi',
         icon: 'link',
         action: () => {
           window.open(PROFILE_DETAILS.githubUrl, '_blank', 'noopener,noreferrer');
@@ -163,10 +163,10 @@ export function CommandPalette({
       },
       {
         id: 'open-instagram',
-        group: 'Contact',
+        group: 'About',
         label: `Instagram (${PROFILE_DETAILS.instagramHandle})`,
         subtitle: 'Open Instagram profile in a new tab',
-        keywords: 'instagram visual art social heyyzulmi',
+        keywords: 'about instagram visual art social heyyzulmi',
         icon: 'link',
         action: () => {
           window.open(PROFILE_DETAILS.instagramUrl, '_blank', 'noopener,noreferrer');
@@ -175,7 +175,7 @@ export function CommandPalette({
       },
     ];
 
-    return [...projectEntries, ...navigationEntries, ...contactEntries];
+    return [...projectEntries, ...navigationEntries, ...aboutEntries];
   }, [projects, onInspectProject, onSelectFilter, onCopyEmail, onClose]);
 
   const filtered = useMemo(() => {

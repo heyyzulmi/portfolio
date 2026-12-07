@@ -34,6 +34,15 @@ html {
   color: var(--orng-ink);
   font-family: var(--font-sans);
   scroll-behavior: smooth;
+  scroll-padding-top: 84px;
+}
+
+[id] {
+  scroll-margin-top: 84px;
+}
+
+#top {
+  scroll-margin-top: 0px;
 }
 
 body {
@@ -220,40 +229,19 @@ html[data-reveal-active="true"] [data-reveal="card"]:hover::after {
 :focus-visible {
   outline: 2px solid #ec5b2b;
   outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(236, 91, 43, 0.16);
 }
 
-/* Custom OpenCode Orng Scrollbar */
+/* Hide scrollbars cleanly across all browsers while preserving scrollability */
 * {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #0a0a0a;
-}
-
-::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.14);
-  border-radius: 9999px;
-  border: 2px solid #0a0a0a;
-  transition: background-color 150ms ease;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background-color: #ec5b2b;
-}
-
-::-webkit-scrollbar-thumb:active {
-  background-color: #ee7948;
-}
-
-::-webkit-scrollbar-corner {
-  background: #0a0a0a;
+*::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -41,8 +41,8 @@ const WAYPOINTS: Record<WaypointId, Waypoint> = {
   },
 };
 
-// Bounding MultiPoint framing Central/Southern Sumatra and West/Central Java with breathing room
-const CORRIDOR_BOUNDS: GeoPermissibleObjects = {
+// Bounding MultiPoints framing Central/Southern Sumatra and West/Central Java
+const DESKTOP_CORRIDOR_BOUNDS: GeoPermissibleObjects = {
   type: 'MultiPoint',
   coordinates: [
     [97.4, 0.35],
@@ -50,8 +50,18 @@ const CORRIDOR_BOUNDS: GeoPermissibleObjects = {
   ],
 };
 
-const SVG_WIDTH = 720;
-const SVG_HEIGHT = 400;
+const COMPACT_CORRIDOR_BOUNDS: GeoPermissibleObjects = {
+  type: 'MultiPoint',
+  coordinates: [
+    [99.2, 0.35],
+    [110.4, -8.75],
+  ],
+};
+
+const DESKTOP_SVG_WIDTH = 720;
+const DESKTOP_SVG_HEIGHT = 400;
+const COMPACT_SVG_WIDTH = 380;
+const COMPACT_SVG_HEIGHT = 350;
 
 // Deterministic boarding-pass barcode bar widths & offsets
 const BARCODE_BARS: { x: number; w: number; accent?: boolean }[] = [
@@ -112,15 +122,33 @@ export function TrajectoryMapSection() {
   const prefersReducedMotion = useReducedMotion();
   const [selectedWaypoint, setSelectedWaypoint] = useState<WaypointId | null>(null);
   const [replaySeed, setReplaySeed] = useState(0);
-  const [planePose, setPlanePose] = useState({ x: 0, y: 0, angle: 0, progress: 0 });
+  const trailPathRef = useRef<SVGPathElement>(null);
+  const planeGroupRef = useRef<SVGGElement>(null);
+  const [isCompactMap, setIsCompactMap] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 639px)').matches : false
+  );
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(max-width: 639px)');
+    const updateMatch = () => setIsCompactMap(mediaQuery.matches);
+    updateMatch();
+    mediaQuery.addEventListener('change', updateMatch);
+    return () => mediaQuery.removeEventListener('change', updateMatch);
+  }, []);
+
+  const svgWidth = isCompactMap ? COMPACT_SVG_WIDTH : DESKTOP_SVG_WIDTH;
+  const svgHeight = isCompactMap ? COMPACT_SVG_HEIGHT : DESKTOP_SVG_HEIGHT;
 
   const mapGeometry = useMemo(() => {
+    const padX = isCompactMap ? 24 : 36;
+    const padTop = 28;
+    const padBottom = isCompactMap ? 32 : 28;
     const projection = geoMercator().fitExtent(
       [
-        [36, 28],
-        [SVG_WIDTH - 36, SVG_HEIGHT - 28],
+        [padX, padTop],
+        [svgWidth - padX, svgHeight - padBottom],
       ],
-      CORRIDOR_BOUNDS
+      isCompactMap ? COMPACT_CORRIDOR_BOUNDS : DESKTOP_CORRIDOR_BOUNDS
     );
 
     const pathGenerator = geoPath(projection);
@@ -129,13 +157,15 @@ export function TrajectoryMapSection() {
 
     const jambiPt = projection(WAYPOINTS.jambi.lonLat) ?? [294, 100];
     const bandungPt = projection(WAYPOINTS.bandung.lonLat) ?? [442, 297];
-    const sumatraLabelPt = projection([102.5, -2.9]) ?? [252, 149];
-    const javaLabelPt = projection([112.1, -7.75]) ?? [610, 330];
+    const sumatraLabelPt =
+      projection(isCompactMap ? [101.6, -3.2] : [102.5, -2.9]) ?? [252, 149];
+    const javaLabelPt =
+      projection(isCompactMap ? [109.25, -7.6] : [112.1, -7.75]) ?? [610, 330];
 
     // Gentle eastward arc over Bangka & the Java Sea between Sumatra and West Java
     const controlPt: [number, number] = [
-      (jambiPt[0] + bandungPt[0]) / 2 + 64,
-      (jambiPt[1] + bandungPt[1]) / 2 - 20,
+      (jambiPt[0] + bandungPt[0]) / 2 + (isCompactMap ? 34 : 64),
+      (jambiPt[1] + bandungPt[1]) / 2 - (isCompactMap ? 12 : 20),
     ];
 
     const arcPath = `M ${jambiPt[0].toFixed(2)} ${jambiPt[1].toFixed(2)} Q ${controlPt[0].toFixed(
@@ -152,12 +182,12 @@ export function TrajectoryMapSection() {
       controlPt,
       arcPath,
     };
-  }, []);
+  }, [isCompactMap, svgHeight, svgWidth]);
 
   const progressMv = useMotionValue(0);
   const flightOpacityMv = useMotionValue(0);
-  const cursorSvgX = useMotionValue(SVG_WIDTH / 2);
-  const cursorSvgY = useMotionValue(SVG_HEIGHT / 2);
+  const cursorSvgX = useMotionValue(svgWidth / 2);
+  const cursorSvgY = useMotionValue(svgHeight / 2);
   const cursorHaloOpacity = useMotionValue(0);
   const isCursorInsideMapRef = useRef(false);
   const haloOpacityAnimRef = useRef<AnimationPlaybackControlsWithThen | null>(null);
@@ -186,7 +216,11 @@ export function TrajectoryMapSection() {
       const dy = 2 * oneMinusT * (cy - y0) + 2 * t * (y2 - cy);
       const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
 
-      setPlanePose({ x, y, angle, progress: t });
+      trailPathRef.current?.setAttribute('stroke-dasharray', `${Math.max(0.001, t)} 1`);
+      planeGroupRef.current?.setAttribute(
+        'transform',
+        `translate(${x.toFixed(2)}, ${y.toFixed(2)}) rotate(${angle.toFixed(2)})`
+      );
     };
 
     if (prefersReducedMotion) {
@@ -264,8 +298,8 @@ export function TrajectoryMapSection() {
     if (e.pointerType === 'touch') return;
     const rect = e.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
-    const svgX = ((e.clientX - rect.left) / rect.width) * SVG_WIDTH;
-    const svgY = ((e.clientY - rect.top) / rect.height) * SVG_HEIGHT;
+    const svgX = ((e.clientX - rect.left) / rect.width) * svgWidth;
+    const svgY = ((e.clientY - rect.top) / rect.height) * svgHeight;
     cursorSvgX.set(svgX);
     cursorSvgY.set(svgY);
 
@@ -289,7 +323,7 @@ export function TrajectoryMapSection() {
   }
 
   return (
-    <section id="trajectory" className="mx-auto max-w-[1200px] px-6 py-8 md:py-10">
+    <section id="trajectory" className="mx-auto max-w-[1200px] px-4 py-6 sm:px-6 sm:py-8 md:py-10">
       <motion.div
         ref={ticketRef}
         data-reveal="border"
@@ -309,51 +343,52 @@ export function TrajectoryMapSection() {
           {/* Main Boarding Pass (Left) */}
           <div className="flex flex-col bg-[#151518]/50">
             {/* Continuous Airline Ticket Header Band */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/[0.09] bg-gradient-to-r from-[#EC5B2B]/[0.14] via-[#EC5B2B]/[0.04] to-transparent px-6 py-3.5 sm:px-8 lg:h-[74px] lg:pr-10">
-              <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                <div className="flex items-center gap-3.5">
-                  <span className="font-display text-2xl font-bold tracking-[-0.03em] text-[#FFF7F1] sm:text-3xl">
-                    ATQ
-                  </span>
+            <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-white/[0.09] bg-gradient-to-r from-[#EC5B2B]/[0.14] via-[#EC5B2B]/[0.04] to-transparent px-4 py-3.5 sm:px-8 lg:h-[74px] lg:pr-10">
+              <div className="order-1 flex items-center gap-3 sm:gap-3.5">
+                <span className="font-display text-2xl font-bold tracking-[-0.03em] text-[#FFF7F1] sm:text-3xl">
+                  ATQ
+                </span>
 
-                  <div className="flex items-center gap-2" aria-hidden="true">
-                    <span className="h-[1px] w-7 border-t border-dashed border-white/25 sm:w-10" />
-                    <svg width="16" height="16" viewBox="-11 -10 21 20" className="text-[#EC5B2B]">
-                      <path
-                        d="M 8 0 L 2.5 -1.6 L -3.5 -8.5 L -5.5 -8.5 L -2 -1.4 L -6.8 -1 L -8.6 -3.6 L -10 -3.6 L -8.8 0 L -10 3.6 L -8.6 3.6 L -6.8 1 L -2 1.4 L -5.5 8.5 L -3.5 8.5 L 2.5 1.6 Z"
-                        fill="currentColor"
-                      />
-                    </svg>
-                    <span className="h-[1px] w-7 border-t border-dashed border-white/25 sm:w-10" />
-                  </div>
-
-                  <span className="font-display text-2xl font-bold tracking-[-0.03em] text-[#FFF7F1] sm:text-3xl">
-                    ITB
-                  </span>
+                <div className="flex items-center gap-2" aria-hidden="true">
+                  <span className="h-[1px] w-6 border-t border-dashed border-white/25 sm:w-10" />
+                  <svg width="16" height="16" viewBox="-11 -10 21 20" className="text-[#EC5B2B]">
+                    <path
+                      d="M 8 0 L 2.5 -1.6 L -3.5 -8.5 L -5.5 -8.5 L -2 -1.4 L -6.8 -1 L -8.6 -3.6 L -10 -3.6 L -8.8 0 L -10 3.6 L -8.6 3.6 L -6.8 1 L -2 1.4 L -5.5 8.5 L -3.5 8.5 L 2.5 1.6 Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <span className="h-[1px] w-6 border-t border-dashed border-white/25 sm:w-10" />
                 </div>
 
-                <p className="text-xs font-bold text-[#8A8A8A] tabular-nums">
-                  Jambi to Bandung
-                  <span className="mx-2 text-[#EC5B2B]" aria-hidden="true">
-                    ·
-                  </span>
-                  ~735 km
-                </p>
+                <span className="font-display text-2xl font-bold tracking-[-0.03em] text-[#FFF7F1] sm:text-3xl">
+                  ITB
+                </span>
               </div>
+
+              <p className="order-3 w-full text-xs font-bold text-[#8A8A8A] tabular-nums sm:order-2 sm:w-auto">
+                Jambi to Bandung
+                <span className="mx-2 text-[#EC5B2B]" aria-hidden="true">
+                  ·
+                </span>
+                ~735 km
+              </p>
 
               <button
                 type="button"
                 onClick={() => setReplaySeed((s) => s + 1)}
-                className="inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-white/[0.1] bg-[#141414]/85 px-3.5 py-2 font-display text-xs font-bold text-[#EEEEEE] transition-colors duration-150 hover:border-[#EC5B2B]/45 hover:bg-[#1E1E1E] whitespace-nowrap shrink-0 cursor-pointer"
+                className="group order-2 inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-white/[0.1] bg-[#141414]/85 px-3.5 py-2 font-display text-xs font-bold text-[#EEEEEE] transition-all duration-150 ease-out hover:-translate-y-[1px] hover:border-[#EC5B2B]/50 hover:bg-[#1E1E1E] active:translate-y-0 active:scale-[0.96] whitespace-nowrap shrink-0 cursor-pointer sm:order-3 sm:ml-auto"
                 aria-label="Replay flight path animation"
               >
-                <RotateCcw className="h-3.5 w-3.5 text-[#EC5B2B]" aria-hidden="true" />
+                <RotateCcw
+                  className="h-3.5 w-3.5 text-[#EC5B2B] transition-transform duration-200 group-hover:-rotate-45 group-active:-rotate-90"
+                  aria-hidden="true"
+                />
                 <span>Replay</span>
               </button>
             </div>
 
             {/* Map Body */}
-            <div className="p-6 sm:p-7 lg:pr-10">
+            <div className="p-3 sm:p-7 lg:pr-10">
 
             {/* Cropped Sumatra-to-Java Flight Corridor Map */}
             <div
@@ -362,7 +397,7 @@ export function TrajectoryMapSection() {
               className="relative overflow-hidden rounded-xl border border-white/[0.07] bg-[#0B0B0D]"
             >
               <svg
-                viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
+                viewBox={`0 0 ${svgWidth} ${svgHeight}`}
                 className="block h-auto w-full select-none"
                 role="img"
                 aria-label="Dark mode map showing the flight path from Jambi in Sumatra to Bandung in West Java"
@@ -392,7 +427,7 @@ export function TrajectoryMapSection() {
                 <motion.circle
                   cx={cursorSvgX}
                   cy={cursorSvgY}
-                  r={160}
+                  r={isCompactMap ? 120 : 160}
                   fill="url(#route-ambient)"
                   style={{ opacity: cursorHaloOpacity, pointerEvents: 'none' }}
                 />
@@ -412,7 +447,7 @@ export function TrajectoryMapSection() {
                   y={mapGeometry.sumatraLabelPt[1]}
                   textAnchor="middle"
                   fill="rgba(255, 255, 255, 0.24)"
-                  fontSize="10"
+                  fontSize={isCompactMap ? 9 : 10}
                   fontWeight="700"
                   letterSpacing="0.16em"
                   style={{ fontFamily: 'Open Sauce Sans, sans-serif' }}
@@ -424,7 +459,7 @@ export function TrajectoryMapSection() {
                   y={mapGeometry.javaLabelPt[1]}
                   textAnchor="middle"
                   fill="rgba(255, 255, 255, 0.24)"
-                  fontSize="10"
+                  fontSize={isCompactMap ? 9 : 10}
                   fontWeight="700"
                   letterSpacing="0.16em"
                   style={{ fontFamily: 'Open Sauce Sans, sans-serif' }}
@@ -444,13 +479,14 @@ export function TrajectoryMapSection() {
                 {/* Active Orng Flight Trail Synchronized With Plane & Fade */}
                 <motion.g style={{ opacity: flightOpacityMv }}>
                   <path
+                    ref={trailPathRef}
                     d={mapGeometry.arcPath}
                     fill="none"
                     stroke="url(#flight-arc-grad)"
                     strokeWidth={2.25}
                     strokeLinecap="round"
                     pathLength={1}
-                    strokeDasharray={`${Math.max(0.001, planePose.progress)} 1`}
+                    strokeDasharray="0.001 1"
                   />
                 </motion.g>
 
@@ -469,22 +505,22 @@ export function TrajectoryMapSection() {
                   />
                   <circle r={3.6} fill="#FFF7F1" />
                   <text
-                    x={-16}
+                    x={isCompactMap ? -14 : -16}
                     y={-8}
                     textAnchor="end"
                     fill="#FFF7F1"
-                    fontSize="13"
+                    fontSize={isCompactMap ? 13.5 : 13}
                     fontWeight="700"
                     style={{ fontFamily: 'Poppins, sans-serif' }}
                   >
                     Jambi
                   </text>
                   <text
-                    x={-16}
+                    x={isCompactMap ? -14 : -16}
                     y={7}
                     textAnchor="end"
                     fill="#8A8A8A"
-                    fontSize="10"
+                    fontSize={isCompactMap ? 10.5 : 10}
                     fontWeight="700"
                     style={{ fontFamily: 'Open Sauce Sans, sans-serif' }}
                   >
@@ -507,22 +543,22 @@ export function TrajectoryMapSection() {
                   />
                   <circle r={4} fill="#EC5B2B" />
                   <text
-                    x={17}
+                    x={isCompactMap ? -15 : 17}
                     y={-5}
-                    textAnchor="start"
+                    textAnchor={isCompactMap ? 'end' : 'start'}
                     fill="#FFF7F1"
-                    fontSize="13"
+                    fontSize={isCompactMap ? 13.5 : 13}
                     fontWeight="700"
                     style={{ fontFamily: 'Poppins, sans-serif' }}
                   >
                     Bandung
                   </text>
                   <text
-                    x={17}
+                    x={isCompactMap ? -15 : 17}
                     y={10}
-                    textAnchor="start"
+                    textAnchor={isCompactMap ? 'end' : 'start'}
                     fill="#FAB387"
-                    fontSize="10"
+                    fontSize={isCompactMap ? 10.5 : 10}
                     fontWeight="700"
                     style={{ fontFamily: 'Open Sauce Sans, sans-serif' }}
                   >
@@ -532,7 +568,10 @@ export function TrajectoryMapSection() {
 
                 {/* Animated Aircraft Silhouette */}
                 <motion.g style={{ opacity: flightOpacityMv, pointerEvents: 'none' }}>
-                  <g transform={`translate(${planePose.x}, ${planePose.y}) rotate(${planePose.angle})`}>
+                  <g
+                    ref={planeGroupRef}
+                    transform={`translate(${mapGeometry.jambiPt[0]}, ${mapGeometry.jambiPt[1]})`}
+                  >
                     <circle r={14} fill="rgba(236, 91, 43, 0.15)" />
                     <path
                       d="M 8.5 0 L 2.5 -1.7 L -3.5 -9 L -5.8 -9 L -2 -1.5 L -7.2 -1 L -9 -3.8 L -10.6 -3.8 L -9.2 0 L -10.6 3.8 L -9 3.8 L -7.2 1 L -2 1.5 L -5.8 9 L -3.5 9 L 2.5 1.7 Z"
@@ -595,7 +634,7 @@ export function TrajectoryMapSection() {
             </div>
 
             {/* Stub Header Band (Aligned With Main Pass Header) */}
-            <div className="flex items-center justify-between gap-3 border-b border-white/[0.09] bg-gradient-to-r from-transparent to-[#EC5B2B]/[0.11] px-6 py-3.5 pt-6 sm:px-7 lg:h-[74px] lg:pt-3.5 lg:pl-9">
+            <div className="flex items-center justify-between gap-3 border-b border-white/[0.09] bg-gradient-to-r from-transparent to-[#EC5B2B]/[0.11] px-4 py-3.5 pt-6 sm:px-7 lg:h-[74px] lg:pt-3.5 lg:pl-9">
               <div>
                 <p className="text-[11px] font-bold text-[#EC5B2B]">Boarding Pass</p>
                 <p className="font-display text-lg font-bold tracking-[-0.02em] text-[#FFF7F1]">
@@ -606,7 +645,7 @@ export function TrajectoryMapSection() {
             </div>
 
             {/* Stub Body */}
-            <div className="flex flex-1 flex-col justify-between gap-5 p-6 sm:p-7 lg:pl-9">
+            <div className="flex flex-1 flex-col justify-between gap-5 p-4 sm:p-7 lg:pl-9">
               {/* Passenger, Flight Number & Seat */}
               <div className="space-y-4">
                 <div>
@@ -642,7 +681,7 @@ export function TrajectoryMapSection() {
                       key={wp.id}
                       type="button"
                       onClick={() => handleSelectWaypoint(wp.id)}
-                      className="group flex items-start justify-between gap-3 text-left cursor-pointer"
+                      className="group flex items-start justify-between gap-3 text-left transition-all duration-150 hover:translate-x-0.5 active:scale-[0.985] cursor-pointer"
                     >
                       <div>
                         <p className="text-xs font-bold text-[#FAB387]">{wp.code}</p>
