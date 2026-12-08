@@ -2,11 +2,13 @@ import { useEffect } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ProjectItem } from '../data/portfolioData';
+import { UiCopy } from '../data/translations';
 import { ResilientImage } from './ResilientImage';
 
 interface ProjectInspectorProps {
   project: ProjectItem | null;
   projects: ProjectItem[];
+  copy: UiCopy['inspector'];
   onClose: () => void;
   onSelectProject: (id: string) => void;
 }
@@ -14,6 +16,7 @@ interface ProjectInspectorProps {
 export function ProjectInspector({
   project,
   projects,
+  copy,
   onClose,
   onSelectProject,
 }: ProjectInspectorProps) {
@@ -82,9 +85,9 @@ export function ProjectInspector({
                 type="button"
                 onClick={onClose}
                 className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl border border-white/[0.08] bg-[#141414]/85 px-3 text-xs font-bold text-[#EEEEEE] transition-all duration-150 ease-out hover:-translate-y-[1px] hover:border-[#EC5B2B]/50 hover:text-[#FFF7F1] active:translate-y-0 active:scale-[0.96] cursor-pointer"
-                aria-label="Close project inspector"
+                aria-label={copy.closeAria}
               >
-                <span className="hidden font-display sm:inline">Close</span>
+                <span className="hidden font-display sm:inline">{copy.closeLabel}</span>
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
@@ -123,7 +126,7 @@ export function ProjectInspector({
                   </p>
 
                   <div className="mt-4 border-t border-white/[0.07] pt-3.5">
-                    <p className="text-xs font-bold text-[#8A8A8A]">Tools &amp; Materials</p>
+                    <p className="text-xs font-bold text-[#8A8A8A]">{copy.toolsLabel}</p>
                     <p className="mt-1 text-sm font-medium text-[#EEEEEE]">
                       {project.tools.join(' · ')}
                     </p>
@@ -149,19 +152,19 @@ export function ProjectInspector({
               {/* Three-Column Breakdown */}
               <div className="mt-7 grid grid-cols-1 gap-6 border-t border-white/[0.08] pt-6 lg:mt-8 lg:grid-cols-3 lg:gap-8 lg:pt-7">
                 <div>
-                  <h3 className="text-xs font-bold text-[#FAB387]">Overview</h3>
+                  <h3 className="text-xs font-bold text-[#FAB387]">{copy.overviewLabel}</h3>
                   <p className="mt-2 text-sm font-medium leading-[1.65] text-[#B8B8BC]">
                     {project.overview}
                   </p>
                 </div>
                 <div>
-                  <h3 className="text-xs font-bold text-[#FAB387]">Architecture &amp; Craft</h3>
+                  <h3 className="text-xs font-bold text-[#FAB387]">{copy.architectureLabel}</h3>
                   <p className="mt-2 text-sm font-medium leading-[1.65] text-[#B8B8BC]">
                     {project.architecture}
                   </p>
                 </div>
                 <div>
-                  <h3 className="text-xs font-bold text-[#FAB387]">Outcome</h3>
+                  <h3 className="text-xs font-bold text-[#FAB387]">{copy.outcomeLabel}</h3>
                   <p className="mt-2 text-sm font-medium leading-[1.65] text-[#B8B8BC]">
                     {project.outcome}
                   </p>
@@ -184,7 +187,7 @@ export function ProjectInspector({
                   aria-hidden="true"
                 />
                 <span className="truncate">
-                  {prevProject ? prevProject.title : 'Previous'}
+                  {prevProject ? prevProject.title : copy.previousFallback}
                 </span>
               </button>
 
@@ -199,7 +202,7 @@ export function ProjectInspector({
                 className="group justify-self-end inline-flex min-h-[40px] max-w-full items-center gap-2 rounded-lg px-2.5 py-1.5 font-display text-xs font-bold text-[#CCCCCC] transition-all duration-150 hover:bg-[#1E1E1E] hover:text-[#FFF7F1] active:scale-[0.97] disabled:opacity-40 cursor-pointer sm:px-3"
               >
                 <span className="truncate">
-                  {nextProject ? nextProject.title : 'Next'}
+                  {nextProject ? nextProject.title : copy.nextFallback}
                 </span>
                 <ArrowRight
                   className="h-3.5 w-3.5 shrink-0 text-[#EC5B2B] transition-transform duration-150 group-hover:translate-x-0.5"

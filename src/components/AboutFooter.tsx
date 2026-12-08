@@ -1,13 +1,15 @@
 import { ArrowUpRight, Check, Copy, Mail } from 'lucide-react';
 import { motion } from 'motion/react';
 import { PROFILE_DETAILS } from '../data/portfolioData';
+import { UiCopy } from '../data/translations';
 
 interface AboutFooterProps {
+  copy: UiCopy['about'];
   onCopyEmail: () => void;
   copiedEmail: boolean;
 }
 
-export function AboutFooter({ onCopyEmail, copiedEmail }: AboutFooterProps) {
+export function AboutFooter({ copy, onCopyEmail, copiedEmail }: AboutFooterProps) {
   return (
     <footer className="mx-auto max-w-[1200px] px-4 pt-4 pb-12 sm:px-6 sm:pt-6 sm:pb-14">
       <motion.div
@@ -21,12 +23,10 @@ export function AboutFooter({ onCopyEmail, copiedEmail }: AboutFooterProps) {
       >
         <div className="lg:col-span-7">
           <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#FFF7F1]">
-            About Zulmi
+            {copy.heading}
           </h2>
           <p className="mt-3 max-w-xl text-sm font-medium leading-[1.7] text-[#A8A8AE]">
-            10th-grade student at Attaufiq Senior High School in Kota Jambi (OSIS Media &amp;
-            Publication · co-Electric Monitor), aiming for Informatics at ITB STEI-K and
-            commercial aviation.
+            {copy.bio}
           </p>
         </div>
 

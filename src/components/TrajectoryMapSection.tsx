@@ -10,33 +10,28 @@ import {
   type AnimationPlaybackControlsWithThen,
 } from 'motion/react';
 import { INDONESIA_GEO } from '../data/indonesiaGeo';
+import { UiCopy } from '../data/translations';
 
 type WaypointId = 'jambi' | 'bandung';
 
 interface Waypoint {
   id: WaypointId;
-  code: string;
   iata: string;
   city: string;
-  subtitle: string;
   lonLat: [number, number];
 }
 
 const WAYPOINTS: Record<WaypointId, Waypoint> = {
   jambi: {
     id: 'jambi',
-    code: 'Point A',
     iata: 'ATQ',
     city: 'Jambi',
-    subtitle: 'Current Base',
     lonLat: [103.61, -1.59],
   },
   bandung: {
     id: 'bandung',
-    code: 'Point B',
     iata: 'ITB',
     city: 'Bandung',
-    subtitle: 'Target - ITB STEI-K',
     lonLat: [107.6104, -6.8909],
   },
 };
@@ -116,7 +111,11 @@ const BARCODE_BARS: { x: number; w: number; accent?: boolean }[] = [
   { x: 233, w: 1, accent: true },
 ];
 
-export function TrajectoryMapSection() {
+interface TrajectoryMapSectionProps {
+  copy: UiCopy['trajectory'];
+}
+
+export function TrajectoryMapSection({ copy }: TrajectoryMapSectionProps) {
   const ticketRef = useRef<HTMLDivElement>(null);
   const isTicketInView = useInView(ticketRef, { once: true, amount: 0.15 });
   const prefersReducedMotion = useReducedMotion();
@@ -366,24 +365,24 @@ export function TrajectoryMapSection() {
               </div>
 
               <p className="order-3 w-full text-xs font-bold text-[#8A8A8A] tabular-nums sm:order-2 sm:w-auto">
-                Jambi to Bandung
+                {copy.routeDistanceLabel}
                 <span className="mx-2 text-[#EC5B2B]" aria-hidden="true">
                   ·
                 </span>
-                ~735 km
+                {copy.distanceText}
               </p>
 
               <button
                 type="button"
                 onClick={() => setReplaySeed((s) => s + 1)}
                 className="group order-2 inline-flex min-h-[38px] items-center gap-2 rounded-xl border border-white/[0.1] bg-[#141414]/85 px-3.5 py-2 font-display text-xs font-bold text-[#EEEEEE] transition-all duration-150 ease-out hover:-translate-y-[1px] hover:border-[#EC5B2B]/50 hover:bg-[#1E1E1E] active:translate-y-0 active:scale-[0.96] whitespace-nowrap shrink-0 cursor-pointer sm:order-3 sm:ml-auto"
-                aria-label="Replay flight path animation"
+                aria-label={copy.replayAria}
               >
                 <RotateCcw
                   className="h-3.5 w-3.5 text-[#EC5B2B] transition-transform duration-200 group-hover:-rotate-45 group-active:-rotate-90"
                   aria-hidden="true"
                 />
-                <span>Replay</span>
+                <span>{copy.replayLabel}</span>
               </button>
             </div>
 
@@ -400,7 +399,7 @@ export function TrajectoryMapSection() {
                 viewBox={`0 0 ${svgWidth} ${svgHeight}`}
                 className="block h-auto w-full select-none"
                 role="img"
-                aria-label="Dark mode map showing the flight path from Jambi in Sumatra to Bandung in West Java"
+                aria-label={copy.mapAria}
               >
                 <defs>
                   <linearGradient id="flight-arc-grad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -452,7 +451,7 @@ export function TrajectoryMapSection() {
                   letterSpacing="0.16em"
                   style={{ fontFamily: 'Open Sauce Sans, sans-serif' }}
                 >
-                  SUMATRA
+                  {copy.sumatraLabel}
                 </text>
                 <text
                   x={mapGeometry.javaLabelPt[0]}
@@ -464,7 +463,7 @@ export function TrajectoryMapSection() {
                   letterSpacing="0.16em"
                   style={{ fontFamily: 'Open Sauce Sans, sans-serif' }}
                 >
-                  JAVA
+                  {copy.javaLabel}
                 </text>
 
                 {/* Base Dashed Flight Guide */}
@@ -636,7 +635,7 @@ export function TrajectoryMapSection() {
             {/* Stub Header Band (Aligned With Main Pass Header) */}
             <div className="flex items-center justify-between gap-3 border-b border-white/[0.09] bg-gradient-to-r from-transparent to-[#EC5B2B]/[0.11] px-4 py-3.5 pt-6 sm:px-7 lg:h-[74px] lg:pt-3.5 lg:pl-9">
               <div>
-                <p className="text-[11px] font-bold text-[#EC5B2B]">Boarding Pass</p>
+                <p className="text-[11px] font-bold text-[#EC5B2B]">{copy.stubSubtitle}</p>
                 <p className="font-display text-lg font-bold tracking-[-0.02em] text-[#FFF7F1]">
                   ATQ → ITB
                 </p>
@@ -649,7 +648,7 @@ export function TrajectoryMapSection() {
               {/* Passenger, Flight Number & Seat */}
               <div className="space-y-4">
                 <div>
-                  <p className="text-xs font-bold text-[#8A8A8A]">Passenger</p>
+                  <p className="text-xs font-bold text-[#8A8A8A]">{copy.passengerLabel}</p>
                   <p className="mt-0.5 font-display text-base font-bold tracking-[-0.015em] text-[#FFF7F1]">
                     Zulmi
                   </p>
@@ -657,13 +656,13 @@ export function TrajectoryMapSection() {
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-xs font-bold text-[#8A8A8A]">Flight</p>
+                    <p className="text-xs font-bold text-[#8A8A8A]">{copy.flightLabel}</p>
                     <p className="mt-0.5 font-display text-base font-bold tracking-[-0.015em] text-[#FFF7F1] tabular-nums">
                       F2011
                     </p>
                   </div>
                   <div>
-                    <p className="text-xs font-bold text-[#8A8A8A]">Seat</p>
+                    <p className="text-xs font-bold text-[#8A8A8A]">{copy.seatLabel}</p>
                     <p className="mt-0.5 font-display text-base font-bold tracking-[-0.015em] text-[#FAB387] tabular-nums">
                       10A
                     </p>
@@ -676,6 +675,8 @@ export function TrajectoryMapSection() {
                 {(['jambi', 'bandung'] as const).map((key) => {
                   const wp = WAYPOINTS[key];
                   const isSelected = selectedWaypoint === key;
+                  const wpCode = key === 'jambi' ? copy.pointACode : copy.pointBCode;
+                  const wpSubtitle = key === 'jambi' ? copy.pointASubtitle : copy.pointBSubtitle;
                   return (
                     <button
                       key={wp.id}
@@ -684,7 +685,7 @@ export function TrajectoryMapSection() {
                       className="group flex items-start justify-between gap-3 text-left transition-all duration-150 hover:translate-x-0.5 active:scale-[0.985] cursor-pointer"
                     >
                       <div>
-                        <p className="text-xs font-bold text-[#FAB387]">{wp.code}</p>
+                        <p className="text-xs font-bold text-[#FAB387]">{wpCode}</p>
                         <p className="mt-0.5 font-display text-sm font-bold tracking-[-0.015em] text-[#FFF7F1] transition-colors group-hover:text-[#EC5B2B]">
                           {wp.city} ({wp.iata})
                         </p>
@@ -693,7 +694,7 @@ export function TrajectoryMapSection() {
                             isSelected ? 'text-[#FFF7F1]' : 'text-[#CCCCCC]'
                           }`}
                         >
-                          {wp.subtitle}
+                          {wpSubtitle}
                         </p>
                       </div>
                     </button>

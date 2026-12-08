@@ -1,10 +1,12 @@
 import { ArrowUpRight, Copy, Check } from 'lucide-react';
 import { motion } from 'motion/react';
 import { PROFILE_DETAILS, ProjectItem } from '../data/portfolioData';
+import { UiCopy } from '../data/translations';
 import { ResilientImage } from './ResilientImage';
 
 interface HeroSectionProps {
   featuredProject: ProjectItem;
+  copy: UiCopy['hero'];
   onInspectProject: (id: string) => void;
   onCopyEmail: () => void;
   copiedEmail: boolean;
@@ -12,6 +14,7 @@ interface HeroSectionProps {
 
 export function HeroSection({
   featuredProject,
+  copy,
   onInspectProject,
   onCopyEmail,
   copiedEmail,
@@ -28,11 +31,11 @@ export function HeroSection({
               transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
               className="mb-3.5 text-[13px] font-bold text-[#8A8A8A] sm:mb-4"
             >
-              Kota Jambi
+              {copy.city}
               <span className="mx-2 text-[#EC5B2B]" aria-hidden="true">
                 ·
               </span>
-              Attaufiq Senior High
+              {copy.school}
             </motion.p>
 
             <motion.h1
@@ -42,7 +45,7 @@ export function HeroSection({
               transition={{ duration: 0.55, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
               className="font-display text-[clamp(2.15rem,4.7vw,3.9rem)] font-bold leading-[1.08] tracking-[-0.03em] text-[#FFF7F1] text-balance"
             >
-              Code, hardware, and visual media.
+              {copy.headline}
             </motion.h1>
 
             <motion.p
@@ -52,8 +55,7 @@ export function HeroSection({
               transition={{ duration: 0.55, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
               className="mt-4 max-w-lg text-[15px] font-medium leading-[1.6] text-[#A8A8AE] sm:mt-5"
             >
-              Zulmi — tenth-grade builder crafting Tauri apps, ESP8266 prototypes, and mixed-media
-              visuals toward ITB STEI-K.
+              {copy.bio}
             </motion.p>
           </div>
 
@@ -68,7 +70,7 @@ export function HeroSection({
               href="#work"
               className="group inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#EC5B2B] px-5 py-2.5 font-display text-sm font-bold text-[#0A0A0A] shadow-[0_8px_24px_-12px_rgba(236,91,43,0.55)] transition-all duration-150 ease-out hover:-translate-y-[1px] hover:bg-[#EE7948] hover:shadow-[0_12px_28px_-10px_rgba(236,91,43,0.65)] active:translate-y-0 active:scale-[0.975] whitespace-nowrap shrink-0"
             >
-              <span>View Work</span>
+              <span>{copy.viewWork}</span>
               <ArrowUpRight
                 className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
                 aria-hidden="true"
@@ -83,7 +85,7 @@ export function HeroSection({
               {copiedEmail ? (
                 <>
                   <Check className="h-4 w-4 text-[#EC5B2B]" aria-hidden="true" />
-                  <span>Copied</span>
+                  <span>{copy.copied}</span>
                 </>
               ) : (
                 <>
@@ -128,7 +130,7 @@ export function HeroSection({
             <div className="relative z-10 flex items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-bold text-[#FAB387]">
-                  Featured · <span className="tabular-nums">{featuredProject.year}</span>
+                  {copy.featured} · <span className="tabular-nums">{featuredProject.year}</span>
                 </p>
                 <h2 className="mt-1 font-display text-xl font-bold tracking-[-0.02em] text-[#FFF7F1] sm:text-2xl">
                   {featuredProject.title}

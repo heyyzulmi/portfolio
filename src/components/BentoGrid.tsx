@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ProjectCategory, ProjectItem } from '../data/portfolioData';
+import { UiCopy } from '../data/translations';
 import { ResilientImage } from './ResilientImage';
 
 export type FilterCategory = 'all' | ProjectCategory;
@@ -9,16 +10,12 @@ export type FilterCategory = 'all' | ProjectCategory;
 interface BentoGridProps {
   projects: ProjectItem[];
   activeCategory: FilterCategory;
+  copy: UiCopy['work'];
   onCategoryChange: (cat: FilterCategory) => void;
   onInspectProject: (id: string) => void;
 }
 
-const FILTER_OPTIONS: { id: FilterCategory; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'software', label: 'Software' },
-  { id: 'hardware', label: 'Hardware' },
-  { id: 'media', label: 'Media' },
-];
+const FILTER_IDS: FilterCategory[] = ['all', 'software', 'hardware', 'media'];
 
 type BentoSpan = 1 | 2 | 3;
 
@@ -181,6 +178,7 @@ function BentoCard({ project, span, cols, index, immediateEnter, onInspect }: Be
 export function BentoGrid({
   projects,
   activeCategory,
+  copy,
   onCategoryChange,
   onInspectProject,
 }: BentoGridProps) {
@@ -229,24 +227,24 @@ export function BentoGrid({
         className="mb-6 flex flex-col gap-4 sm:mb-7 sm:flex-row sm:items-center sm:justify-between"
       >
         <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-[#FFF7F1]">
-          Selected Work
+          {copy.heading}
         </h2>
 
         <div
           role="tablist"
-          aria-label="Filter projects by discipline"
-          className="grid w-full grid-cols-4 items-center gap-1 rounded-xl border border-white/[0.08] bg-[#141414]/80 p-1 sm:inline-flex sm:w-fit"
+          aria-label={copy.filterAria}
+          className="grid w-full grid-cols-2 items-center gap-1 rounded-xl border border-white/[0.08] bg-[#141414]/80 p-1 sm:inline-flex sm:w-fit"
         >
-          {FILTER_OPTIONS.map((option) => {
-            const isActive = activeCategory === option.id;
+          {FILTER_IDS.map((filterId) => {
+            const isActive = activeCategory === filterId;
             return (
               <button
-                key={option.id}
+                key={filterId}
                 role="tab"
                 type="button"
                 aria-selected={isActive}
-                onClick={() => handleSelectCategory(option.id)}
-                className={`relative min-h-[38px] rounded-lg px-2.5 py-1.5 font-display text-xs font-bold transition-all duration-150 active:scale-[0.96] whitespace-nowrap shrink-0 cursor-pointer sm:min-h-[36px] sm:px-3.5 ${
+                onClick={() => handleSelectCategory(filterId)}
+                className={`relative min-h-[38px] rounded-lg px-3 py-1.5 font-display text-xs font-bold transition-all duration-150 active:scale-[0.96] whitespace-nowrap shrink-0 cursor-pointer sm:min-h-[36px] sm:px-3.5 ${
                   isActive ? 'text-[#FFF7F1]' : 'text-[#8A8A8A] hover:text-[#EEEEEE]'
                 }`}
               >
@@ -257,7 +255,7 @@ export function BentoGrid({
                     className="absolute inset-0 rounded-lg border border-[#EC5B2B]/45 bg-[#1E1E1E]"
                   />
                 )}
-                <span className="relative z-10">{option.label}</span>
+                <span className="relative z-10">{copy.filters[filterId]}</span>
               </button>
             );
           })}
